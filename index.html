@@ -1,0 +1,1746 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Treibjagd-Planer – Rehden / Wetschen / Hemsloh / Rehdener Geestmoor</title>
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin=""
+  />
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #111827;
+      --panel-2: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #334155;
+      --accent: #ef4444;
+      --accent-hover: #dc2626;
+      --success: #22c55e;
+      --warning: #f59e0b;
+      --info: #38bdf8;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    header {
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      z-index: 1000;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-badge {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      background: rgba(239, 68, 68, 0.16);
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      display: grid;
+      place-items: center;
+      font-size: 18px;
+      font-weight: 700;
+      color: #fca5a5;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+    }
+
+    .brand p {
+      margin: 2px 0 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    button, .btn-like {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 11px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+
+    button:hover, .btn-like:hover {
+      background: #283548;
+      border-color: #475569;
+    }
+
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    button.primary:hover {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    button.success {
+      background: rgba(34, 197, 94, 0.15);
+      border-color: rgba(34, 197, 94, 0.45);
+      color: #86efac;
+    }
+
+    button.success:hover {
+      background: rgba(34, 197, 94, 0.25);
+    }
+
+    .workspace {
+      display: flex;
+      flex: 1;
+      min-height: 0;
+      position: relative;
+    }
+
+    aside {
+      width: 410px;
+      max-width: 100vw;
+      background: var(--panel);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      z-index: 900;
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      border-bottom: 1px solid var(--border);
+      background: #0b1120;
+    }
+
+    .tab-btn {
+      border: none;
+      border-bottom: 2px solid transparent;
+      border-radius: 0;
+      background: transparent;
+      color: var(--muted);
+      padding: 10px 8px;
+      justify-content: center;
+      font-size: 12.5px;
+    }
+
+    .tab-btn.active {
+      color: var(--text);
+      border-bottom-color: var(--accent);
+      background: var(--panel);
+    }
+
+    .tab-content {
+      display: none;
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+      gap: 12px;
+      flex-direction: column;
+    }
+
+    .tab-content.active {
+      display: flex;
+    }
+
+    .card {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .card-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(239, 68, 68, 0.15);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      font-weight: 600;
+    }
+
+    .pill.blue {
+      background: rgba(56, 189, 248, 0.15);
+      color: #7dd3fc;
+      border-color: rgba(56, 189, 248, 0.35);
+    }
+
+    .trieb-selector {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+    }
+
+    .trieb-chip {
+      padding: 8px 4px;
+      justify-content: center;
+      font-size: 12px;
+      border-radius: 8px;
+    }
+
+    .trieb-chip.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    label {
+      display: block;
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-bottom: 4px;
+      font-weight: 600;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    textarea,
+    select {
+      width: 100%;
+      background: #0b1120;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 7px 9px;
+      font-size: 12.5px;
+      font-family: inherit;
+    }
+
+    input:focus,
+    textarea:focus,
+    select:focus {
+      outline: none;
+      border-color: var(--info);
+    }
+
+    textarea {
+      min-height: 64px;
+      resize: vertical;
+    }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .row-3 {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+    }
+
+    .angle-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    .angle-box input[type="range"] {
+      flex: 1;
+      accent-color: var(--accent);
+    }
+
+    .compass-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 5px;
+      margin-top: 8px;
+    }
+
+    .compass-btn {
+      padding: 5px 4px;
+      font-size: 11px;
+      justify-content: center;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+
+    .btn-sm {
+      padding: 5px 8px;
+      font-size: 11.5px;
+    }
+
+    .vertex-list {
+      max-height: 155px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #0b1120;
+      padding: 6px;
+      margin-top: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .vertex-item {
+      display: grid;
+      grid-template-columns: 24px 1fr 1fr auto;
+      gap: 5px;
+      align-items: center;
+      font-size: 11px;
+    }
+
+    .vertex-item span {
+      color: var(--muted);
+      text-align: center;
+      font-weight: 700;
+    }
+
+    .vertex-item input {
+      padding: 4px 6px;
+      font-size: 11px;
+    }
+
+    .help-text {
+      font-size: 11.5px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .share-url-box {
+      width: 100%;
+      background: #0b1120;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px;
+      font-size: 11px;
+      color: #93c5fd;
+      word-break: break-all;
+      min-height: 62px;
+      max-height: 110px;
+      overflow-y: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    #map {
+      flex: 1;
+      height: 100%;
+      width: 100%;
+      z-index: 1;
+    }
+
+    .map-overlay-bar {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      z-index: 800;
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      background: rgba(15, 23, 42, 0.88);
+      backdrop-filter: blur(8px);
+      padding: 6px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+
+    .map-status-banner {
+      position: absolute;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 800;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(239, 68, 68, 0.55);
+      color: #fecaca;
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      display: none;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    .map-status-banner.visible {
+      display: block;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #0f172a;
+      color: #f8fafc;
+      border: 1px solid #22c55e;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      font-weight: 600;
+      z-index: 3000;
+      opacity: 0;
+      transform: translateY(8px);
+      transition: all 0.2s ease;
+      pointer-events: none;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .direction-arrow-icon {
+      background: transparent;
+      border: none;
+    }
+
+    .treffen-marker-icon {
+      background: transparent;
+      border: none;
+    }
+
+    .vertex-handle-icon {
+      background: #ffffff;
+      border: 2.5px solid #ef4444;
+      border-radius: 50%;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.55);
+      cursor: grab;
+    }
+
+    .vertex-handle-icon:hover {
+      background: #fee2e2;
+      transform: scale(1.15);
+    }
+
+    @media (max-width: 900px) {
+      body {
+        height: auto;
+        min-height: 100vh;
+        overflow: auto;
+      }
+      .workspace {
+        flex-direction: column;
+        height: auto;
+      }
+      aside {
+        width: 100%;
+        max-height: none;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+      }
+      #map {
+        height: 62vh;
+        min-height: 420px;
+      }
+    }
+
+    @media print {
+      body {
+        background: #fff;
+        color: #000;
+        height: auto;
+        overflow: visible;
+      }
+      header, aside, .map-overlay-bar, .toast, .map-status-banner {
+        display: none !important;
+      }
+      .workspace, #map {
+        width: 100%;
+        height: 75vh;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-badge">TJ</div>
+      <div>
+        <h1>Treibjagd-Planer · Rehden / Wetschen / Hemsloh</h1>
+        <p>Flächen, Triebrichtungen, Fahrer- &amp; Schützenhinweise sowie teilbarer Bearbeitungs-Link</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button id="btnCopyShareLink" class="primary" title="Erzeugt einen Link mit dem kompletten aktuellen Stand">
+        Bearbeitungs-Link kopieren
+      </button>
+      <button id="btnSaveLocal" class="success" title="Speichert den Stand lokal im Browser">
+        Stand speichern
+      </button>
+      <button id="btnPrint" title="Druckansicht / als PDF speichern">
+        Drucken / PDF
+      </button>
+      <button id="btnResetDefault" title="Setzt alle Flächen und Hinweise auf die Ausgangswerte zurück">
+        Ausgangsstand
+      </button>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <aside>
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="tab-triebe">1. Triebe &amp; Hinweise</button>
+        <button class="tab-btn" data-tab="tab-koord">2. Koordinaten</button>
+        <button class="tab-btn" data-tab="tab-teilen">3. Teilen &amp; Export</button>
+      </div>
+
+      <!-- TAB 1: TRIEBE & HINWEISE -->
+      <div id="tab-triebe" class="tab-content active">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Bereich auswählen</span>
+            <span class="pill" id="activeAreaBadge">Trieb 1</span>
+          </div>
+          <div class="trieb-selector">
+            <button class="trieb-chip active" data-area="t1">Trieb 1</button>
+            <button class="trieb-chip" data-area="t2">Trieb 2</button>
+            <button class="trieb-chip" data-area="t3">Trieb 3</button>
+            <button class="trieb-chip" data-area="t4">Trieb 4</button>
+            <button class="trieb-chip" data-area="treffen">Treffen</button>
+          </div>
+          <p class="help-text" style="margin-top:8px; margin-bottom:0;">
+            Tipp: Ziehe die weißen Kreise direkt auf der Karte, um Eckpunkte zu verschieben, oder klicke auf eine Fläche, um sie auszuwählen.
+          </p>
+        </div>
+
+        <div id="triebEditorCard" class="card">
+          <div class="card-header">
+            <span class="card-title" id="triebEditorTitle">Trieb 1 bearbeiten</span>
+            <span class="pill" id="triebAreaSize">ca. 0,0 ha</span>
+          </div>
+
+          <div class="row-2">
+            <div>
+              <label for="areaNameInput">Bezeichnung</label>
+              <input type="text" id="areaNameInput" placeholder="z. B. Trieb 1 – Geestmoor Nord" />
+            </div>
+            <div>
+              <label for="areaColorInput">Rahmenfarbe</label>
+              <select id="areaColorInput">
+                <option value="#ef4444">Rot (Standard)</option>
+                <option value="#f97316">Orange</option>
+                <option value="#eab308">Gelb</option>
+                <option value="#22c55e">Grün</option>
+                <option value="#38bdf8">Blau</option>
+                <option value="#a855f7">Violett</option>
+              </select>
+            </div>
+          </div>
+
+          <div style="margin-top:10px;">
+            <label for="directionRange">
+              Triebrichtung (Wohin wird getrieben?): <strong id="directionValueLabel">90° (Ost)</strong>
+            </label>
+            <div class="angle-box">
+              <input type="range" id="directionRange" min="0" max="359" step="1" value="90" />
+              <input type="number" id="directionNumber" min="0" max="359" step="1" value="90" style="width:74px;" />
+            </div>
+            <div class="compass-grid">
+              <button type="button" class="compass-btn" data-deg="0">0° N</button>
+              <button type="button" class="compass-btn" data-deg="45">45° NO</button>
+              <button type="button" class="compass-btn" data-deg="90">90° O</button>
+              <button type="button" class="compass-btn" data-deg="135">135° SO</button>
+              <button type="button" class="compass-btn" data-deg="180">180° S</button>
+              <button type="button" class="compass-btn" data-deg="225">225° SW</button>
+              <button type="button" class="compass-btn" data-deg="270">270° W</button>
+              <button type="button" class="compass-btn" data-deg="315">315° NW</button>
+            </div>
+          </div>
+
+          <div style="margin-top:12px;">
+            <label for="driverNoteInput">Hinweis für den Fahrer / Treiberwehr</label>
+            <textarea id="driverNoteInput" placeholder="z. B. Start am Nordrand, langsam durch die Mais-/Ackerfläche drücken, Grabenübergang beachten..."></textarea>
+          </div>
+
+          <div style="margin-top:10px;">
+            <label for="shooterNoteInput">Hinweise für die Schützen (Abstellen &amp; Schussfeld)</label>
+            <textarea id="shooterNoteInput" placeholder="z. B. Nur in Triebrichtung schießen, Wege und Moorrand sichern, Sichtschutz/Waffenentladung beachten..."></textarea>
+          </div>
+
+          <div class="btn-row">
+            <button type="button" id="btnAddVertexMode" class="btn-sm">
+              + Eckpunkt auf Karte hinzufügen
+            </button>
+            <button type="button" id="btnFocusArea" class="btn-sm">
+              Auf Karte zentrieren
+            </button>
+          </div>
+        </div>
+
+        <div id="treffenEditorCard" class="card" style="display:none;">
+          <div class="card-header">
+            <span class="card-title">Sammelpunkt „Treffen“ bearbeiten</span>
+            <span class="pill blue">Sammelpunkt</span>
+          </div>
+
+          <div>
+            <label for="treffenNameInput">Name / Ort</label>
+            <input type="text" id="treffenNameInput" placeholder="Treffen" />
+          </div>
+
+          <div class="row-2" style="margin-top:10px;">
+            <div>
+              <label for="treffenLatInput">Breitengrad (Lat)</label>
+              <input type="number" id="treffenLatInput" step="0.00001" />
+            </div>
+            <div>
+              <label for="treffenLngInput">Längengrad (Lng)</label>
+              <input type="number" id="treffenLngInput" step="0.00001" />
+            </div>
+          </div>
+
+          <div style="margin-top:10px;">
+            <label for="treffenDriverNoteInput">Hinweis für Fahrer / Treiber beim Treffen</label>
+            <textarea id="treffenDriverNoteInput" placeholder="z. B. Fahrzeuge abseits der Hauptzufahrt parken, Treiber-Einteilung um 08:15 Uhr..."></textarea>
+          </div>
+
+          <div style="margin-top:10px;">
+            <label for="treffenShooterNoteInput">Hinweise für Schützen beim Treffen</label>
+            <textarea id="treffenShooterNoteInput" placeholder="z. B. Sicherheitsbelehrung, Standkarten-Ausgabe, Treibfolge abstimmen..."></textarea>
+          </div>
+
+          <div class="btn-row">
+            <button type="button" id="btnMoveTreffenClick" class="btn-sm">
+              Position per Klick auf Karte setzen
+            </button>
+            <button type="button" id="btnFocusTreffen" class="btn-sm">
+              Auf Karte zentrieren
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: KOORDINATEN -->
+      <div id="tab-koord" class="tab-content">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Koordinaten-Feinjustierung</span>
+            <span class="pill" id="coordAreaLabel">Trieb 1</span>
+          </div>
+          <p class="help-text" style="margin-top:0;">
+            Passe einzelne Eckpunkte (Dezimalgrad WGS84) direkt an oder verschiebe das gesamte Polygon um einen festen Meter-/Grad-Versatz.
+          </p>
+
+          <div class="row-3">
+            <div>
+              <label for="shiftLatInput">Δ Nord / Süd (°)</label>
+              <input type="number" id="shiftLatInput" step="0.0001" value="0.0000" />
+            </div>
+            <div>
+              <label for="shiftLngInput">Δ Ost / West (°)</label>
+              <input type="number" id="shiftLngInput" step="0.0001" value="0.0000" />
+            </div>
+            <div style="display:flex; align-items:flex-end;">
+              <button type="button" id="btnShiftPolygon" class="btn-sm" style="width:100%; justify-content:center;">
+                Verschieben
+              </button>
+            </div>
+          </div>
+
+          <div class="vertex-list" id="vertexListContainer"></div>
+
+          <div class="btn-row">
+            <button type="button" id="btnAddCornerEnd" class="btn-sm">+ Ecke anhängen</button>
+            <button type="button" id="btnRemoveLastCorner" class="btn-sm">Letzte Ecke löschen</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Zentrum &amp; Übersicht aller Punkte</span>
+          </div>
+          <div id="allCentersSummary" class="help-text"></div>
+        </div>
+      </div>
+
+      <!-- TAB 3: TEILEN & EXPORT -->
+      <div id="tab-teilen" class="tab-content">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Gemeinsam per Link bearbeiten</span>
+            <span class="pill blue">Ohne Server</span>
+          </div>
+          <p class="help-text" style="margin-top:0;">
+            Klicke auf <strong>„Bearbeitungs-Link aktualisieren &amp; kopieren“</strong>. Der Link enthält deinen kompletten Planungsstand (Flächen, Winkel, Fahrer- &amp; Schützenhinweise). Wenn ein Mitstreiter den Link öffnet, etwas ändert und wieder seinen Link kopiert, kannst du seinen Stand einfach öffnen.
+          </p>
+          <div class="share-url-box" id="shareUrlPreview">Noch kein Link erzeugt – klicke unten auf „Link erzeugen &amp; kopieren“.</div>
+          <div class="btn-row">
+            <button type="button" id="btnGenerateShareLink" class="primary btn-sm">
+              Link erzeugen &amp; kopieren
+            </button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Projektdatei (.json) &amp; Austausch</span>
+          </div>
+          <p class="help-text" style="margin-top:0;">
+            Ideal für geteilte Ordner (z. B. iCloud Drive, Dropbox, Google Drive) oder zum Sichern eines genauen Planungsstands.
+          </p>
+          <div class="btn-row">
+            <button type="button" id="btnExportJson" class="btn-sm">JSON speichern</button>
+            <label class="btn-like btn-sm" style="margin:0;">
+              JSON laden
+              <input type="file" id="fileImportJson" accept=".json,application/json" style="display:none;" />
+            </label>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Export für Google Maps / GPS</span>
+          </div>
+          <p class="help-text" style="margin-top:0;">
+            Exportiere Polygone, Richtungen und Hinweise als <strong>KML</strong> (für Google My Maps / Google Earth) oder als <strong>GPX</strong>-Wegpunkte für Outdoor-/Jagd-Apps.
+          </p>
+          <div class="btn-row">
+            <button type="button" id="btnExportKml" class="btn-sm">KML exportieren</button>
+            <button type="button" id="btnExportGpx" class="btn-sm">GPX exportieren</button>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <div id="map">
+      <div class="map-overlay-bar">
+        <button type="button" id="btnSatView" class="btn-sm primary">Satellit</button>
+        <button type="button" id="btnStreetView" class="btn-sm">Karte / Wege</button>
+        <button type="button" id="btnFitAll" class="btn-sm">Alle Flächen zeigen</button>
+      </div>
+      <div id="mapStatusBanner" class="map-status-banner"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast">Gespeichert</div>
+
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""
+  ></script>
+  <script>
+    (function () {
+      const STORAGE_KEY = "treibjagd_planer_rehden_v2";
+
+      // Ausgangsdaten basierend auf der Karte im Raum Rehden / Wetschen / Hemsloh / Rehdener Geestmoor
+      const DEFAULT_STATE = {
+        activeAreaId: "t1",
+        treffen: {
+          name: "Treffen",
+          lat: 52.5872,
+          lng: 8.4828,
+          driverNote: "Fahrzeuge geordnet abstellen, Zufahrten frei halten; Treiber-Einteilung und Durchgeh-Reihenfolge klären.",
+          shooterNote: "Sammelpunkt für Schützen: Standzuweisung, Sicherheitsbelehrung und Hinweise zu den jeweiligen Trieben beachten."
+        },
+        areas: {
+          t1: {
+            id: "t1",
+            name: "Trieb 1",
+            color: "#ef4444",
+            direction: 90,
+            driverNote: "Von West nach Ost (90°) durch die Feldfläche am Nordrand des Geestmoors drücken; Gräben und Moorrand im Blick behalten.",
+            shooterNote: "Schützen entlang der vorgesehenen Abstelllinie postieren; Schussfeld strikt in Triebrichtung halten, keine Schüsse Richtung Wege/Siedlung.",
+            coords: [
+              [52.5886, 8.4785],
+              [52.5889, 8.4818],
+              [52.5863, 8.4823],
+              [52.5860, 8.4790]
+            ]
+          },
+          t2: {
+            id: "t2",
+            name: "Trieb 2",
+            color: "#ef4444",
+            direction: 180,
+            driverNote: "Von Nord nach Süd (180°) südlich Rehden arbeiten; ruhiges, geschlossenes Durchgehen ohne Lücken.",
+            shooterNote: "Auf sicheren Kugelfang und Sicht achten; Wild erst bei klarer Ansprache und freiem Hinterland beschießen.",
+            coords: [
+              [52.5948, 8.4898],
+              [52.5948, 8.4926],
+              [52.5922, 8.4926],
+              [52.5922, 8.4898]
+            ]
+          },
+          t3: {
+            id: "t3",
+            name: "Trieb 3",
+            color: "#ef4444",
+            direction: 180,
+            driverNote: "Parallel zu Trieb 2 von Nord nach Süd (180°) treiben; Linie mit der Nachbarwehr abgestimmt halten.",
+            shooterNote: "Nur in Triebrichtung schwenken; auf Feldwege, Grabenkanten und benachbarte Stände achten.",
+            coords: [
+              [52.5948, 8.4866],
+              [52.5948, 8.4895],
+              [52.5922, 8.4895],
+              [52.5922, 8.4866]
+            ]
+          },
+          t4: {
+            id: "t4",
+            name: "Trieb 4",
+            color: "#ef4444",
+            direction: 90,
+            driverNote: "Im Südwesten westlich des Moorbereichs von West nach Ost (90°) durch die Feldparzelle drücken.",
+            shooterNote: "Abstände zwischen den Schützen einhalten; Schussrichtung nur in den Trieb bzw. nach Freigabe durch die Jagdleitung.",
+            coords: [
+              [52.5705, 8.4590],
+              [52.5705, 8.4632],
+              [52.5674, 8.4632],
+              [52.5674, 8.4590]
+            ]
+          }
+        }
+      };
+
+      function cloneData(obj) {
+        return JSON.parse(JSON.stringify(obj));
+      }
+
+      // UTF-8 sichere Base64-Kodierung für den Bearbeitungs-Link (#plan=...)
+      function encodeStateToHash(dataObj) {
+        const jsonStr = JSON.stringify(dataObj);
+        const bytes = new TextEncoder().encode(jsonStr);
+        let binary = "";
+        for (let i = 0; i < bytes.length; i++) {
+          binary += String.fromCharCode(bytes[i]);
+        }
+        return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+      }
+
+      function decodeStateFromHash(hashStr) {
+        if (!hashStr || !hashStr.includes("plan=")) return null;
+        const match = hashStr.match(/plan=([A-Za-z0-9\-_]+)/);
+        if (!match) return null;
+        let b64 = match[1].replace(/-/g, "+").replace(/_/g, "/");
+        while (b64.length % 4) b64 += "=";
+        const binary = atob(b64);
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) {
+          bytes[i] = binary.charCodeAt(i);
+        }
+        const jsonStr = new TextDecoder().decode(bytes);
+        const parsed = JSON.parse(jsonStr);
+        if (!parsed || !parsed.areas || !parsed.treffen) return null;
+        return parsed;
+      }
+
+      function loadInitialState() {
+        try {
+          const fromHash = decodeStateFromHash(window.location.hash);
+          if (fromHash) {
+            const merged = cloneData(DEFAULT_STATE);
+            merged.activeAreaId = fromHash.activeAreaId || "t1";
+            merged.treffen = { ...merged.treffen, ...fromHash.treffen };
+            for (const key of Object.keys(merged.areas)) {
+              if (fromHash.areas[key]) {
+                merged.areas[key] = {
+                  ...merged.areas[key],
+                  ...fromHash.areas[key],
+                  coords: Array.isArray(fromHash.areas[key].coords) && fromHash.areas[key].coords.length >= 3
+                    ? fromHash.areas[key].coords
+                    : merged.areas[key].coords
+                };
+              }
+            }
+            return merged;
+          }
+        } catch (err) {
+          console.warn("Konnte Link-Daten nicht lesen:", err);
+        }
+
+        try {
+          const saved = localStorage.getItem(STORAGE_KEY);
+          if (saved) {
+            const parsed = JSON.parse(saved);
+            const merged = cloneData(DEFAULT_STATE);
+            merged.activeAreaId = parsed.activeAreaId || "t1";
+            merged.treffen = { ...merged.treffen, ...(parsed.treffen || {}) };
+            for (const key of Object.keys(merged.areas)) {
+              if (parsed.areas && parsed.areas[key]) {
+                merged.areas[key] = {
+                  ...merged.areas[key],
+                  ...parsed.areas[key],
+                  coords: Array.isArray(parsed.areas[key].coords) && parsed.areas[key].coords.length >= 3
+                    ? parsed.areas[key].coords
+                    : merged.areas[key].coords
+                };
+              }
+            }
+            return merged;
+          }
+        } catch (err) {
+          console.warn("Konnte lokalen Speicher nicht lesen:", err);
+        }
+
+        return cloneData(DEFAULT_STATE);
+      }
+
+      let state = loadInitialState();
+      let mapMode = null; // "addVertex" | "moveTreffen" | null
+
+      // Karte initialisieren
+      const map = L.map("map", {
+        center: [52.5835, 8.4815],
+        zoom: 14
+      });
+
+      const satLayer = L.tileLayer(
+        "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+        {
+          maxZoom: 19,
+          attribution: "Tiles &copy; Esri"
+        }
+      );
+
+      const streetLayer = L.tileLayer(
+        "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+        {
+          maxZoom: 19,
+          attribution: "&copy; OpenStreetMap"
+        }
+      );
+
+      satLayer.addTo(map);
+
+      const areaLayers = {};
+      let treffenMarker = null;
+
+      function showToast(message) {
+        const el = document.getElementById("toast");
+        el.textContent = message;
+        el.classList.add("show");
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => el.classList.remove("show"), 2600);
+      }
+
+      function setMapMode(mode) {
+        mapMode = mode;
+        const banner = document.getElementById("mapStatusBanner");
+        if (mode === "addVertex") {
+          banner.textContent = `Klicke auf die Karte, um einen neuen Eckpunkt zu „${state.areas[state.activeAreaId].name}“ hinzuzufügen (ESC zum Abbrechen)`;
+          banner.classList.add("visible");
+          map.getContainer().style.cursor = "crosshair";
+        } else if (mode === "moveTreffen") {
+          banner.textContent = "Klicke auf die Karte, um den Sammelpunkt „Treffen“ zu platzieren (ESC zum Abbrechen)";
+          banner.classList.add("visible");
+          map.getContainer().style.cursor = "crosshair";
+        } else {
+          banner.classList.remove("visible");
+          map.getContainer().style.cursor = "";
+        }
+      }
+
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && mapMode) {
+          setMapMode(null);
+        }
+      });
+
+      function directionToCardinal(deg) {
+        const dirs = ["Nord (N)", "Nordost (NO)", "Ost (O)", "Südost (SO)", "Süd (S)", "Südwest (SW)", "West (W)", "Nordwest (NW)"];
+        const idx = Math.round(((deg % 360) + 360) % 360 / 45) % 8;
+        return dirs[idx];
+      }
+
+      function getPolygonCentroid(coords) {
+        if (!coords || coords.length === 0) return [52.585, 8.48];
+        let latSum = 0;
+        let lngSum = 0;
+        coords.forEach(([lat, lng]) => {
+          latSum += lat;
+          lngSum += lng;
+        });
+        return [latSum / coords.length, lngSum / coords.length];
+      }
+
+      // Ungefähre Fläche in Hektar (WGS84-Näherung)
+      function computeAreaHectares(coords) {
+        if (!coords || coords.length < 3) return 0;
+        const refLat = getPolygonCentroid(coords)[0] * (Math.PI / 180);
+        const metersPerDegLat = 111132.92 - 559.82 * Math.cos(2 * refLat) + 1.175 * Math.cos(4 * refLat);
+        const metersPerDegLng = 111412.84 * Math.cos(refLat) - 93.5 * Math.cos(3 * refLat);
+
+        let areaSqM = 0;
+        const n = coords.length;
+        for (let i = 0; i < n; i++) {
+          const [lat1, lng1] = coords[i];
+          const [lat2, lng2] = coords[(i + 1) % n];
+          const x1 = lng1 * metersPerDegLng;
+          const y1 = lat1 * metersPerDegLat;
+          const x2 = lng2 * metersPerDegLng;
+          const y2 = lat2 * metersPerDegLat;
+          areaSqM += x1 * y2 - x2 * y1;
+        }
+        return Math.abs(areaSqM) / 2 / 10000;
+      }
+
+      function saveToLocalStorage(silent = false) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          if (!silent) showToast("Stand lokal im Browser gespeichert");
+        } catch (err) {
+          console.error(err);
+          if (!silent) showToast("Speichern im Browser nicht möglich");
+        }
+      }
+
+      function buildShareUrl() {
+        const encoded = encodeStateToHash(state);
+        const baseUrl = `${window.location.origin}${window.location.pathname}`;
+        return `${baseUrl}#plan=${encoded}`;
+      }
+
+      async function copyShareLink() {
+        const url = buildShareUrl();
+        window.history.replaceState(null, "", `#plan=${encodeStateToHash(state)}`);
+        document.getElementById("shareUrlPreview").textContent = url;
+        try {
+          await navigator.clipboard.writeText(url);
+          showToast("Bearbeitungs-Link in die Zwischenablage kopiert");
+        } catch {
+          const ta = document.createElement("textarea");
+          ta.value = url;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand("copy");
+          document.body.removeChild(ta);
+          showToast("Bearbeitungs-Link kopiert");
+        }
+      }
+
+      function createDirectionArrowIcon(deg, color) {
+        // Pfeil zeigt standardmäßig nach oben (0° = Nord) und wird um deg gedreht
+        return L.divIcon({
+          className: "direction-arrow-icon",
+          iconSize: [44, 44],
+          iconAnchor: [22, 22],
+          html: `
+            <div style="
+              width:44px;
+              height:44px;
+              display:flex;
+              align-items:center;
+              justify-content:center;
+              transform:rotate(${deg}deg);
+              filter:drop-shadow(0 2px 5px rgba(0,0,0,0.75));
+            ">
+              <svg width="36" height="36" viewBox="0 0 36 36">
+                <circle cx="18" cy="18" r="15" fill="rgba(15,23,42,0.82)" stroke="${color}" stroke-width="2.2"/>
+                <path d="M18 7 L25 22 L18 18.5 L11 22 Z" fill="#ffffff" stroke="${color}" stroke-width="1.2"/>
+              </svg>
+            </div>
+          `
+        });
+      }
+
+      function createTreffenIcon(label) {
+        return L.divIcon({
+          className: "treffen-marker-icon",
+          iconSize: [110, 42],
+          iconAnchor: [16, 16],
+          html: `
+            <div style="display:flex; align-items:center; gap:6px; transform:translate(-6px,-6px);">
+              <div style="
+                width:24px;
+                height:24px;
+                border-radius:50%;
+                background:#0284c7;
+                border:3px solid #ffffff;
+                box-shadow:0 2px 8px rgba(0,0,0,0.65);
+                display:flex;
+                align-items:center;
+                justify-content:center;
+                color:#fff;
+                font-weight:800;
+                font-size:12px;
+                flex-shrink:0;
+              ">T</div>
+              <div style="
+                background:rgba(15,23,42,0.92);
+                color:#f8fafc;
+                border:1px solid #38bdf8;
+                border-radius:6px;
+                padding:2px 7px;
+                font-size:11.5px;
+                font-weight:700;
+                white-space:nowrap;
+                box-shadow:0 2px 6px rgba(0,0,0,0.5);
+              ">${escapeHtml(label || "Treffen")}</div>
+            </div>
+          `
+        });
+      }
+
+      function escapeHtml(str) {
+        return String(str || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function renderMapElements() {
+        // Bestehende Area-Layer entfernen
+        Object.values(areaLayers).forEach((group) => {
+          group.forEach((layer) => map.removeLayer(layer));
+        });
+
+        Object.values(state.areas).forEach((area) => {
+          const isSelected = state.activeAreaId === area.id;
+          const layers = [];
+
+          const polygon = L.polygon(area.coords, {
+            color: area.color || "#ef4444",
+            weight: isSelected ? 3.5 : 2.5,
+            opacity: 0.95,
+            fillColor: area.color || "#ef4444",
+            fillOpacity: isSelected ? 0.24 : 0.13
+          }).addTo(map);
+
+          const popupHtml = `
+            <div style="min-width:210px; max-width:270px; font-family:sans-serif; font-size:12.5px; line-height:1.4;">
+              <div style="font-weight:700; font-size:14px; margin-bottom:4px;">${escapeHtml(area.name)}</div>
+              <div><strong>Triebrichtung:</strong> ${area.direction}° (${directionToCardinal(area.direction)})</div>
+              <div style="margin-top:6px;"><strong>Fahrer:</strong><br/>${escapeHtml(area.driverNote || "–")}</div>
+              <div style="margin-top:6px;"><strong>Schützen:</strong><br/>${escapeHtml(area.shooterNote || "–")}</div>
+            </div>
+          `;
+          polygon.bindPopup(popupHtml);
+
+          polygon.on("click", (e) => {
+            if (mapMode === "addVertex") {
+              L.DomEvent.stopPropagation(e);
+              area.coords.push([Number(e.latlng.lat.toFixed(6)), Number(e.latlng.lng.toFixed(6))]);
+              setMapMode(null);
+              saveToLocalStorage(true);
+              renderAll();
+              showToast(`Eckpunkt zu ${area.name} hinzugefügt`);
+              return;
+            }
+            if (mapMode === "moveTreffen") {
+              L.DomEvent.stopPropagation(e);
+              state.treffen.lat = Number(e.latlng.lat.toFixed(6));
+              state.treffen.lng = Number(e.latlng.lng.toFixed(6));
+              setMapMode(null);
+              saveToLocalStorage(true);
+              renderAll();
+              showToast("Treffen-Position aktualisiert");
+              return;
+            }
+            state.activeAreaId = area.id;
+            renderAll();
+          });
+
+          layers.push(polygon);
+
+          // Richtungspfeil im Schwerpunkt der Fläche
+          const centroid = getPolygonCentroid(area.coords);
+          const arrowMarker = L.marker(centroid, {
+            icon: createDirectionArrowIcon(area.direction, area.color || "#ef4444"),
+            interactive: true
+          }).addTo(map);
+
+          arrowMarker.bindTooltip(`${area.name}: Triebrichtung ${area.direction}° (${directionToCardinal(area.direction)})`);
+          arrowMarker.on("click", () => {
+            state.activeAreaId = area.id;
+            renderAll();
+          });
+          layers.push(arrowMarker);
+
+          // Ziehbare Eckpunkte
+          area.coords.forEach((pt, idx) => {
+            const handle = L.marker(pt, {
+              draggable: true,
+              icon: L.divIcon({
+                className: "vertex-handle-icon",
+                iconSize: [13, 13],
+                iconAnchor: [6.5, 6.5]
+              })
+            }).addTo(map);
+
+            handle.bindTooltip(`${area.name} – Punkt ${idx + 1} (ziehen zum Verschieben)`);
+
+            handle.on("dragstart", () => {
+              state.activeAreaId = area.id;
+            });
+
+            handle.on("drag", (ev) => {
+              const latlng = ev.target.getLatLng();
+              area.coords[idx] = [Number(latlng.lat.toFixed(6)), Number(latlng.lng.toFixed(6))];
+              polygon.setLatLngs(area.coords);
+              arrowMarker.setLatLng(getPolygonCentroid(area.coords));
+              updateAreaStatsOnly(area);
+            });
+
+            handle.on("dragend", () => {
+              saveToLocalStorage(true);
+              renderSidebarOnly();
+            });
+
+            layers.push(handle);
+          });
+
+          areaLayers[area.id] = layers;
+        });
+
+        // Sammelpunkt "Treffen"
+        if (treffenMarker) {
+          map.removeLayer(treffenMarker);
+        }
+
+        treffenMarker = L.marker([state.treffen.lat, state.treffen.lng], {
+          draggable: true,
+          icon: createTreffenIcon(state.treffen.name)
+        }).addTo(map);
+
+        treffenMarker.bindPopup(`
+          <div style="min-width:210px; max-width:270px; font-family:sans-serif; font-size:12.5px; line-height:1.4;">
+            <div style="font-weight:700; font-size:14px; margin-bottom:4px;">${escapeHtml(state.treffen.name || "Treffen")}</div>
+            <div style="margin-top:6px;"><strong>Fahrer:</strong><br/>${escapeHtml(state.treffen.driverNote || "–")}</div>
+            <div style="margin-top:6px;"><strong>Schützen:</strong><br/>${escapeHtml(state.treffen.shooterNote || "–")}</div>
+          </div>
+        `);
+
+        treffenMarker.on("click", () => {
+          state.activeAreaId = "treffen";
+          renderAll();
+        });
+
+        treffenMarker.on("drag", (ev) => {
+          const ll = ev.target.getLatLng();
+          state.treffen.lat = Number(ll.lat.toFixed(6));
+          state.treffen.lng = Number(ll.lng.toFixed(6));
+        });
+
+        treffenMarker.on("dragend", () => {
+          saveToLocalStorage(true);
+          renderSidebarOnly();
+        });
+      }
+
+      map.on("click", (e) => {
+        if (mapMode === "addVertex") {
+          const area = state.areas[state.activeAreaId];
+          if (area) {
+            area.coords.push([Number(e.latlng.lat.toFixed(6)), Number(e.latlng.lng.toFixed(6))]);
+            setMapMode(null);
+            saveToLocalStorage(true);
+            renderAll();
+            showToast(`Eckpunkt zu ${area.name} hinzugefügt`);
+          }
+        } else if (mapMode === "moveTreffen") {
+          state.treffen.lat = Number(e.latlng.lat.toFixed(6));
+          state.treffen.lng = Number(e.latlng.lng.toFixed(6));
+          setMapMode(null);
+          saveToLocalStorage(true);
+          renderAll();
+          showToast("Treffen-Position aktualisiert");
+        }
+      });
+
+      function updateAreaStatsOnly(area) {
+        if (state.activeAreaId === area.id) {
+          const ha = computeAreaHectares(area.coords);
+          document.getElementById("triebAreaSize").textContent = `ca. ${ha.toFixed(1).replace(".", ",")} ha`;
+        }
+      }
+
+      function renderSidebarOnly() {
+        const activeId = state.activeAreaId;
+        const isTreffen = activeId === "treffen";
+
+        // Chips aktualisieren
+        document.querySelectorAll(".trieb-chip").forEach((btn) => {
+          const id = btn.dataset.area;
+          btn.classList.toggle("active", id === activeId);
+          if (id === "treffen") {
+            btn.textContent = state.treffen.name || "Treffen";
+          } else {
+            btn.textContent = state.areas[id]?.name || id.toUpperCase();
+          }
+        });
+
+        const badge = document.getElementById("activeAreaBadge");
+        const triebCard = document.getElementById("triebEditorCard");
+        const treffenCard = document.getElementById("treffenEditorCard");
+
+        if (isTreffen) {
+          badge.textContent = state.treffen.name || "Treffen";
+          badge.className = "pill blue";
+          triebCard.style.display = "none";
+          treffenCard.style.display = "block";
+          document.getElementById("coordAreaLabel").textContent = state.treffen.name || "Treffen";
+
+          document.getElementById("treffenNameInput").value = state.treffen.name || "";
+          document.getElementById("treffenLatInput").value = state.treffen.lat;
+          document.getElementById("treffenLngInput").value = state.treffen.lng;
+          document.getElementById("treffenDriverNoteInput").value = state.treffen.driverNote || "";
+          document.getElementById("treffenShooterNoteInput").value = state.treffen.shooterNote || "";
+        } else {
+          const area = state.areas[activeId] || state.areas.t1;
+          badge.textContent = area.name;
+          badge.className = "pill";
+          triebCard.style.display = "block";
+          treffenCard.style.display = "none";
+          document.getElementById("coordAreaLabel").textContent = area.name;
+
+          document.getElementById("triebEditorTitle").textContent = `${area.name} bearbeiten`;
+          const ha = computeAreaHectares(area.coords);
+          document.getElementById("triebAreaSize").textContent = `ca. ${ha.toFixed(1).replace(".", ",")} ha`;
+
+          document.getElementById("areaNameInput").value = area.name;
+          document.getElementById("areaColorInput").value = area.color || "#ef4444";
+          document.getElementById("directionRange").value = area.direction;
+          document.getElementById("directionNumber").value = area.direction;
+          document.getElementById("directionValueLabel").textContent = `${area.direction}° (${directionToCardinal(area.direction)})`;
+          document.getElementById("driverNoteInput").value = area.driverNote || "";
+          document.getElementById("shooterNoteInput").value = area.shooterNote || "";
+        }
+
+        // Koordinatenliste im Tab 2
+        const vContainer = document.getElementById("vertexListContainer");
+        vContainer.innerHTML = "";
+        if (isTreffen) {
+          vContainer.innerHTML = `<div style="padding:8px; color:var(--muted);">Für „Treffen“ gilt der einzelne Sammelpunkt oben im Tab „Triebe &amp; Hinweise“.</div>`;
+        } else {
+          const area = state.areas[activeId] || state.areas.t1;
+          area.coords.forEach((pt, idx) => {
+            const row = document.createElement("div");
+            row.className = "vertex-item";
+            row.innerHTML = `
+              <span>P${idx + 1}</span>
+              <input type="number" step="0.00001" value="${pt[0]}" aria-label="Breitengrad Punkt ${idx + 1}" />
+              <input type="number" step="0.00001" value="${pt[1]}" aria-label="Längengrad Punkt ${idx + 1}" />
+              <button type="button" class="btn-sm" title="Punkt entfernen" ${area.coords.length <= 3 ? "disabled" : ""}>✕</button>
+            `;
+            const [latInp, lngInp, delBtn] = row.querySelectorAll("input, button");
+            latInp.addEventListener("change", () => {
+              const val = parseFloat(latInp.value);
+              if (!Number.isNaN(val)) {
+                area.coords[idx][0] = Number(val.toFixed(6));
+                saveToLocalStorage(true);
+                renderAll();
+              }
+            });
+            lngInp.addEventListener("change", () => {
+              const val = parseFloat(lngInp.value);
+              if (!Number.isNaN(val)) {
+                area.coords[idx][1] = Number(val.toFixed(6));
+                saveToLocalStorage(true);
+                renderAll();
+              }
+            });
+            delBtn.addEventListener("click", () => {
+              if (area.coords.length > 3) {
+                area.coords.splice(idx, 1);
+                saveToLocalStorage(true);
+                renderAll();
+              }
+            });
+            vContainer.appendChild(row);
+          });
+        }
+
+        // Übersicht aller Zentren
+        const summaryEl = document.getElementById("allCentersSummary");
+        const lines = Object.values(state.areas).map((a) => {
+          const c = getPolygonCentroid(a.coords);
+          const ha = computeAreaHectares(a.coords).toFixed(1).replace(".", ",");
+          return `<div>• <strong>${escapeHtml(a.name)}</strong> (${ha} ha, ${a.direction}°): <code>${c[0].toFixed(5)}, ${c[1].toFixed(5)}</code></div>`;
+        });
+        lines.push(`<div>• <strong>${escapeHtml(state.treffen.name || "Treffen")}</strong>: <code>${Number(state.treffen.lat).toFixed(5)}, ${Number(state.treffen.lng).toFixed(5)}</code></div>`);
+        summaryEl.innerHTML = lines.join("");
+
+        document.getElementById("shareUrlPreview").textContent = buildShareUrl();
+      }
+
+      function renderAll() {
+        renderMapElements();
+        renderSidebarOnly();
+      }
+
+      // Event-Bindings für Tabs
+      document.querySelectorAll(".tab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+          document.querySelectorAll(".tab-content").forEach((c) => c.classList.remove("active"));
+          btn.classList.add("active");
+          document.getElementById(btn.dataset.tab).classList.add("active");
+        });
+      });
+
+      // Bereichs-Chips
+      document.querySelectorAll(".trieb-chip").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.activeAreaId = btn.dataset.area;
+          renderAll();
+        });
+      });
+
+      // Trieb-Eingaben
+      document.getElementById("areaNameInput").addEventListener("input", (e) => {
+        const area = state.areas[state.activeAreaId];
+        if (!area) return;
+        area.name = e.target.value;
+        saveToLocalStorage(true);
+        renderAll();
+      });
+
+      document.getElementById("areaColorInput").addEventListener("change", (e) => {
+        const area = state.areas[state.activeAreaId];
+        if (!area) return;
+        area.color = e.target.value;
+        saveToLocalStorage(true);
+        renderAll();
+      });
+
+      function updateDirection(newDeg) {
+        const area = state.areas[state.activeAreaId];
+        if (!area) return;
+        const normalized = ((Math.round(Number(newDeg)) % 360) + 360) % 360;
+        area.direction = normalized;
+        document.getElementById("directionRange").value = normalized;
+        document.getElementById("directionNumber").value = normalized;
+        document.getElementById("directionValueLabel").textContent = `${normalized}° (${directionToCardinal(normalized)})`;
+        saveToLocalStorage(true);
+        renderMapElements();
+      }
+
+      document.getElementById("directionRange").addEventListener("input", (e) => updateDirection(e.target.value));
+      document.getElementById("directionNumber").addEventListener("change", (e) => updateDirection(e.target.value));
+
+      document.querySelectorAll(".compass-btn").forEach((btn) => {
+        btn.addEventListener("click", () => updateDirection(btn.dataset.deg));
+      });
+
+      document.getElementById("driverNoteInput").addEventListener("input", (e) => {
+        const area = state.areas[state.activeAreaId];
+        if (!area) return;
+        area.driverNote = e.target.value;
+        saveToLocalStorage(true);
+      });
+
+      document.getElementById("shooterNoteInput").addEventListener("input", (e) => {
+        const area = state.areas[state.activeAreaId];
+        if (!area) return;
+        area.shooterNote = e.target.value;
+        saveToLocalStorage(true);
+      });
+
+      document.getElementById("btnAddVertexMode").addEventListener("click", () => {
+        setMapMode("addVertex");
+      });
+
+      document.getElementById("btnFocusArea").addEventListener("click", () => {
+        const area = state.areas[state.activeAreaId];
+        if (area && area.coords.length) {
+          map.fitBounds(L.latLngBounds(area.coords).pad(0.35));
+        }
+      });
+
+      // Treffen-Eingaben
+      document.getElementById("treffenNameInput").addEventListener("input", (e) => {
+        state.treffen.name = e.target.value;
+        saveToLocalStorage(true);
+        renderAll();
+      });
+
+      function updateTreffenLatLng() {
+        const lat = parseFloat(document.getElementById("treffenLatInput").value);
+        const lng = parseFloat(document.getElementById("treffenLngInput").value);
+        if (!Number.isNaN(lat) && !Number.isNaN(lng)) {
+          state.treffen.lat = Number(lat.toFixed(6));
+          state.treffen.lng = Number(lng.toFixed(6));
+          saveToLocalStorage(true);
+          renderAll();
+        }
+      }
+
+      document.getElementById("treffenLatInput").addEventListener("change", updateTreffenLatLng);
+      document.getElementById("treffenLngInput").addEventListener("change", updateTreffenLatLng);
+
+      document.getElementById("treffenDriverNoteInput").addEventListener("input", (e) => {
+        state.treffen.driverNote = e.target.value;
+        saveToLocalStorage(true);
+      });
+
+      document.getElementById("treffenShooterNoteInput").addEventListener("input", (e) => {
+        state.treffen.shooterNote = e.target.value;
+        saveToLocalStorage(true);
+      });
+
+      document.getElementById("btnMoveTreffenClick").addEventListener("click", () => {
+        setMapMode("moveTreffen");
+      });
+
+      document.getElementById("btnFocusTreffen").addEventListener("click", () => {
+        map.setView([state.treffen.lat, state.treffen.lng], 16);
+      });
+
+      // Polygon verschieben & Punkte verwalten
+      document.getElementById("btnShiftPolygon").addEventListener("click", () => {
+        const area = state.areas[state.activeAreaId];
+        if (!area) return;
+        const dLat = parseFloat(document.getElementById("shiftLatInput").value) || 0;
+        const dLng = parseFloat(document.getElementById("shiftLngInput").value) || 0;
+        area.coords = area.coords.map(([lat, lng]) => [
+          Number((lat + dLat).toFixed(6)),
+          Number((lng + dLng).toFixed(6))
+        ]);
+        saveToLocalStorage(true);
+        renderAll();
+        showToast(`${area.name} verschoben`);
+      });
+
+      document.getElementById("btnAddCornerEnd").addEventListener("click", () => {
+        const area = state.areas[state.activeAreaId];
+        if (!area || area.coords.length === 0) return;
+        const last = area.coords[area.coords.length - 1];
+        area.coords.push([Number((last[0] + 0.0005).toFixed(6)), Number((last[1] + 0.0005).toFixed(6))]);
+        saveToLocalStorage(true);
+        renderAll();
+      });
+
+      document.getElementById("btnRemoveLastCorner").addEventListener("click", () => {
+        const area = state.areas[state.activeAreaId];
+        if (!area || area.coords.length <= 3) {
+          showToast("Mindestens 3 Eckpunkte sind erforderlich");
+          return;
+        }
+        area.coords.pop();
+        saveToLocalStorage(true);
+        renderAll();
+      });
+
+      // Header-Aktionen & Teilen / Export
+      document.getElementById("btnCopyShareLink").addEventListener("click", copyShareLink);
+      document.getElementById("btnGenerateShareLink").addEventListener("click", copyShareLink);
+      document.getElementById("btnSaveLocal").addEventListener("click", () => {
+        saveToLocalStorage(false);
+        window.history.replaceState(null, "", `#plan=${encodeStateToHash(state)}`);
+        document.getElementById("shareUrlPreview").textContent = buildShareUrl();
+      });
+
+      document.getElementById("btnPrint").addEventListener("click", () => window.print());
+
+      document.getElementById("btnResetDefault").addEventListener("click", () => {
+        if (confirm("Alle Flächen, Triebrichtungen und Hinweise auf den Ausgangsstand zurücksetzen?")) {
+          state = cloneData(DEFAULT_STATE);
+          localStorage.removeItem(STORAGE_KEY);
+          window.history.replaceState(null, "", window.location.pathname);
+          renderAll();
+          fitAllAreas();
+          showToast("Ausgangsstand wiederhergestellt");
+        }
+      });
+
+      function downloadFile(filename, content, mimeType) {
+        const blob = new Blob([content], { type: mimeType });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      document.getElementById("btnExportJson").addEventListener("click", () => {
+        downloadFile(
+          "treibjagd-plan.json",
+          JSON.stringify(state, null, 2),
+          "application/json;charset=utf-8"
+        );
+        showToast("Projektdatei (JSON) heruntergeladen");
+      });
+
+      document.getElementById("fileImportJson").addEventListener("change", (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          try {
+            const parsed = JSON.parse(ev.target.result);
+            if (!parsed.areas || !parsed.treffen) {
+              throw new Error("Ungültiges Format");
+            }
+            const merged = cloneData(DEFAULT_STATE);
+            merged.activeAreaId = parsed.activeAreaId || "t1";
+            merged.treffen = { ...merged.treffen, ...parsed.treffen };
+            for (const key of Object.keys(merged.areas)) {
+              if (parsed.areas[key]) {
+                merged.areas[key] = { ...merged.areas[key], ...parsed.areas[key] };
+              }
+            }
+            state = merged;
+            saveToLocalStorage(true);
+            renderAll();
+            fitAllAreas();
+            showToast("Projektdatei geladen");
+          } catch {
+            showToast("JSON-Datei konnte nicht geladen werden");
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = "";
+      });
+
+      document.getElementById("btnExportKml").addEventListener("click", () => {
+        const placemarks = Object.values(state.areas).map((a) => {
+          const ring = [...a.coords, a.coords[0]]
+            .map(([lat, lng]) => `${lng},${lat},0`)
+            .join(" ");
+          const desc = `Triebrichtung: ${a.direction}° (${directionToCardinal(a.direction)})
+Fahrer: ${a.driverNote || "-"}
+Schützen: ${a.shooterNote || "-"}`;
+          return `
+    <Placemark>
+      <name>${escapeHtml(a.name)}</name>
+      <description>${escapeHtml(desc)}</description>
+      <Polygon>
+        <outerBoundaryIs>
+          <LinearRing>
+            <coordinates>${ring}</coordinates>
+          </LinearRing>
+        </outerBoundaryIs>
+      </Polygon>
+    </Placemark>`;
+        });
+
+        const treffenDesc = `Fahrer: ${state.treffen.driverNote || "-"}
+Schützen: ${state.treffen.shooterNote || "-"}`;
+        placemarks.push(`
+    <Placemark>
+      <name>${escapeHtml(state.treffen.name || "Treffen")}</name>
+      <description>${escapeHtml(treffenDesc)}</description>
+      <Point>
+        <coordinates>${state.treffen.lng},${state.treffen.lat},0</coordinates>
+      </Point>
+    </Placemark>`);
+
+        const kml = `<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2">
+  <Document>
+    <name>Treibjagd-Planung Rehden</name>${placemarks.join("")}
+  </Document>
+</kml>`;
+        downloadFile("treibjagd-plan.kml", kml, "application/vnd.google-earth.kml+xml;charset=utf-8");
+        showToast("KML-Datei für Google Maps / Earth exportiert");
+      });
+
+      document.getElementById("btnExportGpx").addEventListener("click", () => {
+        const wpts = [];
+        Object.values(state.areas).forEach((a) => {
+          const c = getPolygonCentroid(a.coords);
+          const desc = `Triebrichtung: ${a.direction}° | Fahrer: ${a.driverNote || "-"} | Schützen: ${a.shooterNote || "-"}`;
+          wpts.push(`  <wpt lat="${c[0].toFixed(6)}" lon="${c[1].toFixed(6)}"><name>${escapeHtml(a.name)}</name><desc>${escapeHtml(desc)}</desc></wpt>`);
+        });
+        const tDesc = `Fahrer: ${state.treffen.driverNote || "-"} | Schützen: ${state.treffen.shooterNote || "-"}`;
+        wpts.push(`  <wpt lat="${Number(state.treffen.lat).toFixed(6)}" lon="${Number(state.treffen.lng).toFixed(6)}"><name>${escapeHtml(state.treffen.name || "Treffen")}</name><desc>${escapeHtml(tDesc)}</desc></wpt>`);
+
+        const gpx = `<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="Treibjagd-Planer">
+${wpts.join("
+")}
+</gpx>`;
+        downloadFile("treibjagd-plan.gpx", gpx, "application/gpx+xml;charset=utf-8");
+        showToast("GPX-Wegpunkte exportiert");
+      });
+
+      // Kartenansicht umschalten
+      document.getElementById("btnSatView").addEventListener("click", () => {
+        if (!map.hasLayer(satLayer)) satLayer.addTo(map);
+        if (map.hasLayer(streetLayer)) map.removeLayer(streetLayer);
+        document.getElementById("btnSatView").classList.add("primary");
+        document.getElementById("btnStreetView").classList.remove("primary");
+      });
+
+      document.getElementById("btnStreetView").addEventListener("click", () => {
+        if (!map.hasLayer(streetLayer)) streetLayer.addTo(map);
+        if (map.hasLayer(satLayer)) map.removeLayer(satLayer);
+        document.getElementById("btnStreetView").classList.add("primary");
+        document.getElementById("btnSatView").classList.remove("primary");
+      });
+
+      function fitAllAreas() {
+        const pts = [];
+        Object.values(state.areas).forEach((a) => a.coords.forEach((p) => pts.push(p)));
+        pts.push([state.treffen.lat, state.treffen.lng]);
+        if (pts.length > 0) {
+          map.fitBounds(L.latLngBounds(pts).pad(0.18));
+        }
+      }
+
+      document.getElementById("btnFitAll").addEventListener("click", fitAllAreas);
+
+      // Initiales Rendern
+      renderAll();
+      fitAllAreas();
+    })();
+  </script>
+</body>
+</html>
